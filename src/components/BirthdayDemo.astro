@@ -18,70 +18,73 @@ const credits = [...new Map([demo.photo, ...photos, closing.photo].map((photo) =
     <div class="cover-copy" data-enter>
       <p class="eyebrow">{demo.label}</p>
       <h1 id="birthday-title">{demo.heading}</h1>
-      <a class="chapter-link" href="#birthday-note">{invitation ? 'Party details' : 'Read your letter'} <span aria-hidden="true">↓</span></a>
+      <a class="chapter-link" href="#birthday-story">{invitation ? 'Open invitation' : 'Open letter'} <span aria-hidden="true">↓</span></a>
     </div>
   </section>
 
-  <section id="birthday-note" class="chapter note" aria-labelledby="birthday-note-title" tabindex="-1">
-    <div class="note-copy">
-      <h2 id="birthday-note-title">{invitation ? demo.note : 'A little note for you'}</h2>
-      <p class="intro">{demo.intro}</p>
-      {demo.sections.map((section) => (
-        <div class="note-detail">
-          <h3>{section.heading}</h3>
-          <p>{section.text}</p>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  {photos.length > 0 && (
-    <section class="chapter memories" aria-labelledby="birthday-memories-title">
-      <div class="photo-layout">
-        <h2 id="birthday-memories-title">{invitation ? 'Around the table' : 'Little moments'}</h2>
-        <div class="gallery">
-          {photos.map((photo) => <img src={photo.src} alt={photo.alt} loading="lazy" />)}
-        </div>
+  <div id="birthday-story" tabindex="-1">
+    <section class="chapter note" aria-labelledby="birthday-note-title">
+      <div class="note-copy">
+        <h2 id="birthday-note-title">{invitation ? demo.note : 'A little note for you'}</h2>
+        <p class="intro">{demo.intro}</p>
+        {demo.sections.map((section) => (
+          <div class="note-detail">
+            <h3>{section.heading}</h3>
+            <p>{section.text}</p>
+          </div>
+        ))}
       </div>
     </section>
-  )}
 
-  {wishes && wishes.length > 0 && (
-    <section class="chapter wishes" aria-labelledby="birthday-wishes-title">
-      <div class="wishes-copy">
-        <h2 id="birthday-wishes-title">Birthday wishes</h2>
-        <div class="wishes-list">
-          {wishes.map((wish) => (
-            <figure>
-              <blockquote>{wish.text}</blockquote>
-              <figcaption>{wish.from}</figcaption>
-            </figure>
-          ))}
+    {photos.length > 0 && (
+      <section class="chapter memories" aria-labelledby="birthday-memories-title">
+        <div class="photo-layout">
+          <h2 id="birthday-memories-title">{invitation ? 'Around the table' : 'Little moments'}</h2>
+          <div class="gallery">
+            {photos.map((photo) => <img src={photo.src} alt={photo.alt} loading="lazy" />)}
+          </div>
+        </div>
+      </section>
+    )}
+
+    {wishes && wishes.length > 0 && (
+      <section class="chapter wishes" aria-labelledby="birthday-wishes-title">
+        <div class="wishes-copy">
+          <h2 id="birthday-wishes-title">Birthday wishes</h2>
+          <div class="wishes-list">
+            {wishes.map((wish) => (
+              <figure>
+                <blockquote>{wish.text}</blockquote>
+                <figcaption>{wish.from}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section class="chapter closing" aria-labelledby="birthday-closing-title">
+      <div class="closing-layout">
+        <img src={closing.photo.src} alt={closing.photo.alt} loading="lazy" />
+        <div>
+          <h2 id="birthday-closing-title">{closing.heading}</h2>
+          <p>{closing.text}</p>
+          <a class="chapter-link" href="#birthday-cover">Back to the cover <span aria-hidden="true">↑</span></a>
         </div>
       </div>
+      <footer>
+        Photos from {credits.map((photo, index) => (
+          <Fragment>{index > 0 && ', '}<a href={photo.credit}>{index ? `Unsplash image ${index + 1}` : 'Unsplash'}</a></Fragment>
+        ))}
+      </footer>
     </section>
-  )}
-
-  <section class="chapter closing" aria-labelledby="birthday-closing-title">
-    <div class="closing-layout">
-      <img src={closing.photo.src} alt={closing.photo.alt} loading="lazy" />
-      <div>
-        <h2 id="birthday-closing-title">{closing.heading}</h2>
-        <p>{closing.text}</p>
-        <a class="chapter-link" href="#birthday-cover">Back to the top <span aria-hidden="true">↑</span></a>
-      </div>
-    </div>
-    <footer>
-      Photos from {credits.map((photo, index) => (
-        <Fragment>{index > 0 && ', '}<a href={photo.credit}>{index ? `Unsplash image ${index + 1}` : 'Unsplash'}</a></Fragment>
-      ))}
-    </footer>
-  </section>
+  </div>
 </main>
 
 <style>
   .birthday { color: var(--preview-ink); --light-paper: #fff6ef; }
   .invitation { --light-paper: #fff8e5; }
+  #birthday-story:not(:target), .cover:has(+ #birthday-story:target) { display: none; }
   .chapter {
     min-height: 100svh;
     display: grid;
