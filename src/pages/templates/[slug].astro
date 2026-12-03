@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Demo from '../../components/Demo.astro';
+import BirthdayDemo from '../../components/BirthdayDemo.astro';
 import { templates, type Template } from '../../data/templates';
 
 export function getStaticPaths() {
@@ -17,7 +18,9 @@ const { template } = Astro.props as { template: Template };
         <span class="preview-name">{template.title} <span>· Demo</span></span>
       </div>
     </header>
-    <Demo template={template} />
+    {template.demo.birthday
+      ? <BirthdayDemo demo={template.demo} birthday={template.demo.birthday} invitation={template.layout === 'invitation'} />
+      : <Demo template={template} />}
   </div>
 </Base>
 

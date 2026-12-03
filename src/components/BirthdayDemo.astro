@@ -1,0 +1,134 @@
+---
+import type { Template } from '../data/templates';
+
+interface Props {
+  demo: Template['demo'];
+  birthday: NonNullable<Template['demo']['birthday']>;
+  invitation: boolean;
+}
+
+const { demo, birthday, invitation } = Astro.props;
+const { photos, wishes, closing } = birthday;
+const credits = [...new Map([demo.photo, ...photos, closing.photo].map((photo) => [photo.src, photo])).values()];
+---
+
+<main id="main" class:list={['birthday', { invitation }]}>
+  <section id="birthday-cover" class="chapter cover" aria-labelledby="birthday-title">
+    <img class="hero-photo" src={demo.photo.src} alt={demo.photo.alt} fetchpriority="high" />
+    <div class="cover-copy" data-enter>
+      <p class="eyebrow">{demo.label}</p>
+      <h1 id="birthday-title">{demo.heading}</h1>
+      <a class="chapter-link" href="#birthday-note">{invitation ? 'Party details' : 'Read your letter'} <span aria-hidden="true">↓</span></a>
+    </div>
+  </section>
+
+  <section id="birthday-note" class="chapter note" aria-labelledby="birthday-note-title" tabindex="-1">
+    <div class="note-copy">
+      <h2 id="birthday-note-title">{invitation ? demo.note : 'A little note for you'}</h2>
+      <p class="intro">{demo.intro}</p>
+      {demo.sections.map((section) => (
+        <div class="note-detail">
+          <h3>{section.heading}</h3>
+          <p>{section.text}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  {photos.length > 0 && (
+    <section class="chapter memories" aria-labelledby="birthday-memories-title">
+      <div class="photo-layout">
+        <h2 id="birthday-memories-title">{invitation ? 'Around the table' : 'Little moments'}</h2>
+        <div class="gallery">
+          {photos.map((photo) => <img src={photo.src} alt={photo.alt} loading="lazy" />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {wishes && wishes.length > 0 && (
+    <section class="chapter wishes" aria-labelledby="birthday-wishes-title">
+      <div class="wishes-copy">
+        <h2 id="birthday-wishes-title">Birthday wishes</h2>
+        <div class="wishes-list">
+          {wishes.map((wish) => (
+            <figure>
+              <blockquote>{wish.text}</blockquote>
+              <figcaption>{wish.from}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="chapter closing" aria-labelledby="birthday-closing-title">
+    <div class="closing-layout">
+      <img src={closing.photo.src} alt={closing.photo.alt} loading="lazy" />
+      <div>
+        <h2 id="birthday-closing-title">{closing.heading}</h2>
+        <p>{closing.text}</p>
+        <a class="chapter-link" href="#birthday-cover">Back to the top <span aria-hidden="true">↑</span></a>
+      </div>
+    </div>
+    <footer>
+      Photos from {credits.map((photo, index) => (
+        <Fragment>{index > 0 && ', '}<a href={photo.credit}>{index ? `Unsplash image ${index + 1}` : 'Unsplash'}</a></Fragment>
+      ))}
+    </footer>
+  </section>
+</main>
+
+<style>
+  .birthday { color: var(--preview-ink); --light-paper: #fff6ef; }
+  .invitation { --light-paper: #fff8e5; }
+  .chapter {
+    min-height: 100svh;
+    display: grid;
+    align-content: center;
+    padding: clamp(4.75rem, 10svh, 7rem) var(--gutter) clamp(2.75rem, 7svh, 5rem);
+    background: var(--preview-paper);
+  }
+  h1, h2 { font: 400 clamp(3rem, 7vw, 7rem)/.95 var(--serif); text-wrap: balance; }
+  h1 { font-size: clamp(4.25rem, 11vw, 11rem); max-width: 11ch; }
+  .birthday:not(.invitation) h1 { font-style: italic; }
+  .cover { position: relative; isolation: isolate; align-content: end; color: #fffaf0; background: #35261f; }
+  .hero-photo, .cover::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero-photo { object-fit: cover; z-index: -2; }
+  .cover::after { content: ''; z-index: -1; background: linear-gradient(180deg, rgb(28 17 16 / .12), rgb(28 17 16 / .8)); }
+  .cover-copy, .photo-layout, .closing-layout { width: min(72rem, 100%); margin-inline: auto; }
+  .cover-copy { display: grid; justify-items: start; gap: 1rem; }
+  .chapter-link { display: inline-flex; gap: .6rem; align-items: center; min-height: 44px; text-underline-offset: .3em; }
+  .chapter-link span { transition: transform .2s ease; }
+  .chapter-link:hover span { transform: translateY(.2rem); }
+  .closing .chapter-link:hover span { transform: translateY(-.2rem); }
+  .note-copy { max-width: 38rem; margin-inline: auto; }
+  .intro { font: 400 clamp(1.55rem, 3.6vw, 2.75rem)/1.13 var(--serif); margin-top: 1rem; }
+  .note-detail { margin-top: 1.25rem; }
+  .note-detail h3 { font-size: 1rem; }
+  .note-detail p { margin-top: .25rem; max-width: 55ch; }
+  .memories, .closing { background: var(--light-paper); }
+  .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.75rem, 2vw, 1.5rem); margin-top: clamp(1.25rem, 4vw, 3rem); }
+  .gallery img, .closing img { width: 100%; height: clamp(13rem, 44svh, 31rem); object-fit: cover; }
+  .gallery img:only-child { grid-column: 1 / -1; }
+  .wishes-copy { width: min(54rem, 100%); margin-inline: auto; }
+  .wishes-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 2rem; }
+  figure, blockquote { margin: 0; }
+  figure { border-top: 1px solid currentColor; padding-top: 1rem; }
+  blockquote { font: 400 clamp(1.55rem, 3vw, 2.5rem)/1.15 var(--serif); }
+  figcaption { margin-top: .75rem; }
+  .closing { position: relative; padding-bottom: 5rem; }
+  .closing-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.25rem, 5vw, 5rem); align-items: center; }
+  .closing h2 { font-size: clamp(2.75rem, 6vw, 6rem); }
+  .closing p { margin-top: 1rem; }
+  footer { position: absolute; inset: auto var(--gutter) 1.25rem; text-align: center; font-size: .8rem; }
+  @media (max-width: 650px) {
+    .gallery img { height: clamp(11rem, 34svh, 20rem); }
+    .wishes-list, .closing-layout { grid-template-columns: 1fr; }
+    .closing img { height: clamp(10rem, 33svh, 18rem); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chapter-link span { transition: none; }
+    .chapter-link:hover span { transform: none; }
+  }
+</style>

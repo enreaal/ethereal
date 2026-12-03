@@ -24,6 +24,11 @@ export type Template = {
     theme: { paper: string; ink: string };
     photo: Photo;
     sections: { heading: string; text: string; photo?: Photo }[];
+    birthday?: {
+      photos: Photo[];
+      wishes?: { text: string; from: string }[];
+      closing: { heading: string; text: string; photo: Photo };
+    };
     anniversary?: {
       names: string;
       milestone: string;
@@ -103,6 +108,14 @@ export const templates: readonly Template[] = [
       heading: "Happy birthday, Mia.", label: "A birthday letter",
       intro: "For the person who makes a Tuesday feel like a holiday.",
       note: "With love, always", theme: { paper: '#f5dede', ink: '#6a293a' }, photo: photos.cake,
+      birthday: {
+        photos: [photos.coffee, photos.road],
+        wishes: [
+          { text: "Here’s to more mornings that turn into afternoons because we’re still talking.", from: "Sam" },
+          { text: "Happy birthday, Mia! I’m bringing the cake next time.", from: "Jess" },
+        ],
+        closing: { heading: "Here’s to another year of you.", text: "With love, always", photo: photos.flowers },
+      },
       sections: [
         { heading: "The best part", text: "You make room for the smallest things: the first coffee, the long walk home, the song we play twice." },
         { heading: "Your birthday wish", text: "This year, I hope you get long mornings, good books, and all the cake you can eat." },
@@ -116,6 +129,10 @@ export const templates: readonly Template[] = [
       heading: "Nina turns thirty!", label: "A birthday invitation",
       intro: "A Saturday with cake, loud music, and the people Nina loves.",
       note: "6 June · The upstairs room", theme: { paper: '#fae0a8', ink: '#733425' }, photo: photos.balloons,
+      birthday: {
+        photos: [photos.dinner, photos.cake],
+        closing: { heading: "See you upstairs.", text: "Save some room for cake.", photo: photos.balloons },
+      },
       sections: [
         { heading: "Come hungry", text: "We’ll order pizzas at seven and cut the cake once the candles are lit." },
         { heading: "Bring a song", text: "Pick one track for the birthday playlist. The more embarrassing, the better." },
