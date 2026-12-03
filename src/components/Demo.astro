@@ -1,0 +1,185 @@
+---
+import type { Template } from '../data/templates';
+import WeddingDetails from './WeddingDetails.astro';
+import WeddingDraft from './WeddingDraft.astro';
+import AnniversarySections from './AnniversarySections.astro';
+
+const { template } = Astro.props as { template: Template };
+const { demo, layout } = template;
+const { anniversary } = demo;
+const credits = [...new Map(
+  [demo.photo, ...(anniversary?.photos ?? demo.sections.flatMap((section) => section.photo ? [section.photo] : []))]
+    .map((photo) => [photo.src, photo]),
+).values()];
+---
+<main id="main" class:list={['demo', layout, { wedding: demo.wedding }]} style={`--demo-paper: ${demo.theme.paper}; --demo-ink: ${demo.theme.ink}`}>
+  {demo.wedding && (
+    <section class="invitation-cover" data-invitation-cover aria-labelledby="cover-names">
+      <img src={demo.photo.src} alt="" fetchpriority="high" />
+      <div class="cover-copy">
+        <p class="eyebrow">You’re invited to the wedding of</p>
+        <h1 id="cover-names" data-cover-names>{demo.heading}</h1>
+        <time data-cover-date datetime={demo.wedding.date}>{demo.wedding.dateLabel}</time>
+        <a class="rsvp-link" href="#invitation" data-open-invitation>Open invitation</a>
+      </div>
+    </section>
+  )}
+  {anniversary && (
+    <section class="invitation-cover anniversary-cover" aria-labelledby="anniversary-title" data-enter>
+      <img src={demo.photo.src} alt="" fetchpriority="high" />
+      <div class="cover-copy">
+        <p class="eyebrow">{anniversary.names}</p>
+        <h1 id="anniversary-title">{template.title}</h1>
+        <p>{anniversary.milestone}</p>
+        <a class="rsvp-link" href="#story">Open our story</a>
+      </div>
+    </section>
+  )}
+  <div id={demo.wedding ? 'invitation' : anniversary ? 'story' : undefined}
+    tabindex={anniversary ? -1 : undefined} data-invitation-content={demo.wedding ? true : undefined}>
+  {demo.wedding && (
+    <div class="floral-opening" aria-hidden="true" hidden>
+      <div class="floral-paper"></div>
+      <span class="blossom blossom-one"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="blossom blossom-two"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="blossom blossom-three"><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+  )}
+  <section class="demo-hero" aria-label={anniversary ? 'A note to you' : undefined} data-enter>
+    <div class="demo-heading">
+      <p class="eyebrow">{anniversary ? 'A note to you' : demo.label}</p>
+      <h1 data-invitation-names={demo.wedding ? true : undefined} tabindex={demo.wedding ? -1 : undefined}>{demo.heading}</h1>
+      {anniversary?.salutation && <p class="intro">{anniversary.salutation}</p>}
+      <p class="intro">{demo.intro}</p>
+      {demo.wedding ? (
+        <>
+          <p class="note"><time data-invitation-date datetime={demo.wedding.date}>{demo.wedding.dateLabel}</time><br />{demo.wedding.venue}</p>
+          <div class="wedding-actions">
+            <a class="rsvp-link" href="#rsvp">RSVP</a>
+            <a class="draft-link" href="#personalize">Make it yours</a>
+          </div>
+        </>
+      ) : !anniversary && <p class="eyebrow note">{demo.note}</p>}
+    </div>
+    {!anniversary && <img class="hero-photo" src={demo.photo.src} alt={demo.photo.alt} fetchpriority="high" />}
+  </section>
+  {anniversary && <AnniversarySections anniversary={anniversary} memories={demo.sections} />}
+  {!anniversary && demo.sections.length > 0 && <div class="demo-details">
+    {demo.sections.map((section) => (
+      <section>
+        {section.photo && <img src={section.photo.src} alt={section.photo.alt} loading="lazy" />}
+        <h2>{section.heading}</h2>
+        <p>{section.text}</p>
+      </section>
+    ))}
+  </div>}
+  {demo.wedding && <WeddingDetails wedding={demo.wedding} />}
+  {demo.wedding && <WeddingDraft template={template} />}
+  <footer class="demo-credit">
+    Photos from {credits.map((photo, index) => (
+      <Fragment>{index > 0 && ', '}<a href={photo.credit}>{index ? `Unsplash image ${index + 1}` : 'Unsplash'}</a></Fragment>
+    ))}
+  </footer>
+  </div>
+</main>
+
+<script>
+  const story = document.querySelector<HTMLElement>('#story');
+  if (story) void import('../scripts/anniversary-motion').then(({ animateStory }) => animateStory(story));
+
+  const cover = document.querySelector<HTMLElement>('[data-invitation-cover]');
+  const invitation = document.querySelector<HTMLElement>('[data-invitation-content]');
+  if (cover && invitation) {
+    if (['#invitation', '#rsvp', '#personalize'].includes(location.hash)) {
+      cover.hidden = true;
+    } else {
+      invitation.hidden = true;
+    }
+
+    cover.querySelector('[data-open-invitation]')?.addEventListener('click', () => {
+      cover.hidden = true;
+      invitation.hidden = false;
+      invitation.querySelector<HTMLElement>('.floral-opening')!.hidden = false;
+      invitation.querySelector<HTMLElement>('[data-invitation-names]')?.focus({ preventScroll: true });
+    });
+  }
+</script>
+
+<style>
+  .demo { background: var(--demo-paper); color: var(--demo-ink); min-height: calc(100svh - 3.4rem); }
+  .demo-hero { display: grid; min-height: clamp(31rem, 76vw, 45rem); }
+  .demo-heading { display: grid; align-content: center; justify-items: center; gap: 1.15rem; padding: clamp(2rem, 5vw, 5rem); text-align: center; }
+  .demo-hero .demo-heading { padding-top: max(calc(var(--preview-bar-height, 0px) + 1rem), clamp(2rem, 5vw, 5rem)); }
+  h1, h2 { font: 400 clamp(3.4rem, 8vw, 8.4rem)/.9 var(--serif); text-wrap: balance; }
+  .intro { max-width: 30ch; font-size: clamp(1rem, 1.8vw, 1.25rem); }
+  .note { border-top: 1px solid currentColor; margin-top: .7rem; padding-top: 1rem; }
+  .hero-photo { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+  .invitation .demo-hero { grid-template-columns: 1fr 1fr; }
+  .letter .demo-hero { grid-template-columns: 1.25fr .75fr; align-items: center; padding-inline: var(--gutter); }
+  .letter .demo-heading { justify-items: start; text-align: left; }
+  .letter h1 { font-style: italic; }
+  .letter .hero-photo { height: min(65vw, 34rem); padding: .55rem; border: 1px solid currentColor; }
+  .album .demo-hero { position: relative; grid-template-columns: 1fr; color: white; background: #242724; }
+  .album .hero-photo { position: absolute; inset: 0; }
+  .album .demo-heading { position: relative; z-index: 1; background: rgb(15 19 19 / .53); }
+  .album h1 { max-width: 12ch; }
+  .demo-details { width: min(64rem, 100% - var(--gutter) * 2); margin-inline: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2rem, 8vw, 8rem); padding-block: clamp(3.5rem, 8vw, 8rem); }
+  .demo-details h2 { font-size: clamp(2.35rem, 5vw, 4rem); margin-bottom: .9rem; }
+  .demo-details img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 1.2rem; }
+  .demo-credit { padding: 1rem var(--gutter); text-align: center; font-size: .8rem; }
+  .wedding .demo-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .wedding .hero-photo { max-height: 45rem; object-position: center 63%; }
+  .invitation-cover { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 100svh; padding: calc(var(--preview-bar-height, 0px) + 2rem) var(--gutter) 3rem; background: #262a20; }
+  .invitation-cover img, .invitation-cover::before { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .invitation-cover img { z-index: -2; object-fit: cover; object-position: center 59%; }
+  .invitation-cover::before { content: ''; z-index: -1; background: rgb(25 28 20 / .58); }
+  .cover-copy { display: grid; justify-items: center; gap: 1.1rem; color: #fffdf3; text-align: center; min-width: 0; width: 100%; }
+  .cover-copy .rsvp-link { margin-top: .55rem; background: var(--demo-paper); color: var(--demo-ink); }
+  .cover-copy .rsvp-link:hover { background: white; }
+  .anniversary-cover:has(+ #story:target), #story:not(:target) { display: none; }
+  .anniversary-cover { place-items: end stretch; padding-bottom: clamp(3rem, 10svh, 8rem); }
+  .anniversary-cover .cover-copy { width: min(74rem, 100%); margin-inline: auto; justify-items: start; text-align: left; gap: .85rem; }
+  .anniversary-cover h1 { font-size: clamp(4.5rem, 15vw, 13rem); }
+  .anniversary-cover::before { background: rgb(15 24 25 / .48); }
+  #story .demo-hero { grid-template-columns: 1fr; min-height: 100svh; background: var(--demo-paper); color: var(--demo-ink); }
+  #story .demo-heading { background: none; padding-bottom: clamp(3.5rem, 9vw, 8rem); }
+  #story .intro { font: italic 400 clamp(1.75rem, 4vw, 3.4rem)/1.12 var(--serif); text-wrap: balance; }
+  .letter #story .demo-heading { width: min(42rem, 100% - var(--gutter) * 2); margin-inline: auto; padding-inline: 0; }
+  .floral-opening { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; animation: opening-end 1.3s step-end both; }
+  .floral-paper { position: absolute; inset: 0; background: var(--demo-paper); animation: paper-open 1.3s ease-in-out both; }
+  .blossom { position: absolute; width: var(--size); aspect-ratio: 1; animation: blossom-sweep 1.25s cubic-bezier(.33, .12, .3, 1) both; }
+  .blossom-one { --size: clamp(7rem, 19vw, 17rem); --angle: -16deg; --sweep: -52vw; --rise: -43vh; --petal: #e2a9a9; top: 38%; left: 34%; }
+  .blossom-two { --size: clamp(5rem, 13vw, 12rem); --angle: 18deg; --sweep: 57vw; --rise: -36vh; --petal: #d7b3b1; top: 32%; left: 55%; }
+  .blossom-three { --size: clamp(4rem, 9vw, 9rem); --angle: 40deg; --sweep: 42vw; --rise: 50vh; --petal: #cbd1ad; top: 58%; left: 53%; }
+  .blossom i { position: absolute; bottom: 50%; left: 29%; width: 42%; height: 48%; border-radius: 65% 65% 48% 48%; background: var(--petal); transform: rotate(var(--rotation)); transform-origin: 50% 100%; }
+  .blossom i:nth-child(1) { --rotation: 0deg; }
+  .blossom i:nth-child(2) { --rotation: 72deg; }
+  .blossom i:nth-child(3) { --rotation: 144deg; }
+  .blossom i:nth-child(4) { --rotation: 216deg; }
+  .blossom i:nth-child(5) { --rotation: 288deg; }
+  .blossom::after { content: ''; position: absolute; inset: 44%; border-radius: 50%; background: #f2ddab; }
+  @keyframes paper-open {
+    0%, 22% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes blossom-sweep {
+    0% { opacity: 0; transform: translateY(1rem) rotate(var(--angle)) scale(.65); }
+    30% { opacity: 1; transform: translate(0) rotate(var(--angle)) scale(1); }
+    100% { opacity: 0; transform: translate(var(--sweep), var(--rise)) rotate(calc(var(--angle) + 55deg)) scale(1.25); }
+  }
+  @keyframes opening-end { to { visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) { .floral-opening { display: none; } }
+  .wedding .demo-heading { padding-block: clamp(3rem, 8vw, 7rem); }
+  .wedding h1 { max-width: 100%; overflow-wrap: anywhere; font-size: clamp(4rem, 8vw, 8rem); }
+  .wedding .note { line-height: 1.65; }
+  .rsvp-link { display: inline-grid; place-items: center; min-height: 48px; padding: .5rem 2.25rem; border-radius: 2rem; background: var(--demo-ink); color: var(--demo-paper); text-decoration: none; }
+  .rsvp-link:hover { background: #4a593e; }
+  .wedding-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem 1.25rem; }
+  .draft-link { display: inline-grid; place-items: center; min-height: 48px; text-underline-offset: .25em; }
+  @media (max-width: 650px) {
+    .invitation .demo-hero, .letter .demo-hero, .wedding .demo-hero, .demo-details { grid-template-columns: 1fr; }
+    .demo-heading { padding-inline: var(--gutter); }
+    .invitation .hero-photo, .letter .hero-photo { height: 18rem; }
+    .letter .demo-heading { padding-inline: 0; }
+  }
+</style>

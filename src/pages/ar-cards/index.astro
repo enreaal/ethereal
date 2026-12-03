@@ -1,0 +1,25 @@
+---
+import Base from '../../layouts/Base.astro';
+import BirthdayCard from '../../components/BirthdayCard.astro';
+import BirthdayMessage from '../../components/BirthdayMessage.astro';
+
+const photo = '/templates/photos/birthdays/balloons.webp';
+---
+<Base title="Birthday AR Card · Ethereal" description="Print a birthday card and scan its photo to reveal a greeting." image={photo}>
+  <header class="bar sticky-header">
+    <div class="wrap">
+      <a class="wordmark" href="/"><img src="/ethereal-logo.svg" alt="Ethereal" width="1141" height="215" /></a>
+      <a class="nav-pill" href="/#templates">Website templates <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main">
+    <BirthdayCard />
+    <BirthdayMessage />
+  </main>
+</Base>
+
+<style>
+  .bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.7rem; }
+  .bar a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+  @media print { .bar { display: none; } }
+</style>

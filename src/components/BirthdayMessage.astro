@@ -1,0 +1,13 @@
+<section id="message" class="wrap message">
+  <p class="eyebrow">The message</p>
+  <h2>Happy birthday!</h2>
+  <p>Here’s to more cake, more reasons to laugh, and a year full of things worth celebrating.</p>
+</section>
+
+<style>
+  .message { border-top: 1px solid var(--line); padding-block: 2.5rem; }
+  .eyebrow { color: var(--accent); }
+  h2 { margin: .6rem 0 1rem; font: 800 clamp(2.25rem, 4.8vw, 4rem)/.98 var(--display); letter-spacing: -.055em; }
+  .message > p:last-child { max-width: 42ch; }
+  @media print { .message { display: none; } }
+</style>

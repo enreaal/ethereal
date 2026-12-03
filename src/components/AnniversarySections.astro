@@ -1,0 +1,139 @@
+---
+import type { Template } from '../data/templates';
+
+type Demo = Template['demo'];
+const { anniversary, memories } = Astro.props as {
+  anniversary: NonNullable<Demo['anniversary']>;
+  memories: Demo['sections'];
+};
+---
+
+<section class="memory-section" aria-labelledby="memories-title">
+  <div class="section-inner split">
+    <h2 id="memories-title">Our story</h2>
+    <ol class="memories">
+      {memories.map(({ heading, text }) => <li><h3>{heading}</h3><p>{text}</p></li>)}
+    </ol>
+  </div>
+</section>
+
+<section class="album-section" aria-labelledby="album-title">
+  <div class="section-inner">
+    <h2 id="album-title">Photo album</h2>
+    <div class="album-grid" id="anniversary-photos" tabindex="0" role="group" aria-label="Anniversary photos">
+      {anniversary.photos.map((photo) => <img src={photo.src} alt={photo.alt} loading="lazy" />)}
+    </div>
+    <div class="album-controls" hidden>
+      <button type="button" data-photo-step="-1" aria-controls="anniversary-photos">Previous photo</button>
+      <span role="status"></span>
+      <button type="button" data-photo-step="1" aria-controls="anniversary-photos">Next photo</button>
+    </div>
+  </div>
+</section>
+
+<section class="details-section" aria-labelledby="little-things-title">
+  <div class="section-inner split">
+    <h2 id="little-things-title">The little things</h2>
+    <ul class="little-things">
+      {anniversary.littleThings.map((thing) => <li>{thing}</li>)}
+    </ul>
+  </div>
+</section>
+
+<section class="next-section" aria-labelledby="next-title">
+  <div class="section-inner closing">
+    <h2 id="next-title">What’s next</h2>
+    <p>{anniversary.next}</p>
+  </div>
+</section>
+
+<section class="film-section" aria-labelledby="video-title">
+  <div class="section-inner">
+    <h2 id="video-title">Anniversary film</h2>
+    <div class="video-placeholder">
+      <img src={anniversary.photos[0].src} alt="" loading="lazy" />
+      <p>Video placeholder</p>
+    </div>
+  </div>
+</section>
+
+<section class="sign-off" aria-labelledby="sign-off-title">
+  <div class="section-inner closing">
+    <h2 id="sign-off-title">With love</h2>
+    <p class="signature">{anniversary.signature}</p>
+  </div>
+</section>
+
+<script>
+  const photos = document.querySelector<HTMLElement>('#anniversary-photos');
+  const controls = document.querySelector<HTMLElement>('.album-controls');
+  if (photos && controls) {
+    const slides = [...photos.querySelectorAll('img')];
+    const previous = controls.querySelector<HTMLButtonElement>('[data-photo-step="-1"]')!;
+    const next = controls.querySelector<HTMLButtonElement>('[data-photo-step="1"]')!;
+    const status = controls.querySelector<HTMLElement>('[role="status"]')!;
+    let index = 0;
+
+    function update(position: number) {
+      index = position;
+      previous.disabled = index === 0;
+      next.disabled = index === slides.length - 1;
+      status.textContent = `${index + 1} / ${slides.length}`;
+    }
+
+    function move(step: number) {
+      update(index + step);
+      photos!.scrollTo({
+        left: photos!.clientWidth * index,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      });
+    }
+
+    previous.addEventListener('click', () => move(-1));
+    next.addEventListener('click', () => move(1));
+    photos.addEventListener('scrollend', () => update(Math.round(photos.scrollLeft / photos.clientWidth)));
+    update(0);
+    controls.hidden = false;
+  }
+</script>
+
+<style>
+  section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    min-height: 100svh;
+  }
+  .section-inner { width: min(74rem, 100% - var(--gutter) * 2); margin-inline: auto; padding-block: clamp(3.5rem, 8vw, 7rem); }
+  h2 { font: 400 clamp(3.25rem, 8vw, 8rem)/.88 var(--serif); margin-bottom: clamp(1.5rem, 4vw, 3rem); text-wrap: balance; }
+  h3 { font: 400 clamp(2rem, 4vw, 3.25rem)/1 var(--serif); margin-bottom: .65rem; }
+  .split { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: clamp(2rem, 8vw, 8rem); }
+  .split h2 { margin: 0; }
+  .memory-section, .next-section { background: #faf6ed; }
+  .memories { display: grid; gap: 2rem; margin: 0; padding-inline-start: 1.6rem; }
+  .memories li { border-top: 1px solid currentColor; padding-block-start: 1rem; }
+  .memories li::marker { font: italic 1rem var(--serif); }
+  p { max-width: 48ch; }
+  .album-section, .film-section { background: var(--demo-ink); color: var(--demo-paper); }
+  .album-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .album-grid:has(+ .album-controls:not([hidden])) { scrollbar-width: none; }
+  .album-grid img { width: 100%; height: clamp(16rem, 53svh, 40rem); object-fit: cover; scroll-snap-align: start; }
+  .album-controls { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: 1rem; }
+  .album-controls button { min-height: 44px; padding: .4rem .65rem; border: 1px solid currentColor; border-radius: 2rem; color: inherit; background: transparent; }
+  .album-controls button:enabled { cursor: pointer; }
+  .album-controls button:enabled:hover { background: var(--demo-paper); color: var(--demo-ink); }
+  .album-controls button:disabled { opacity: .55; }
+  .video-placeholder { position: relative; display: grid; place-items: center; isolation: isolate; overflow: hidden; width: 100%; min-height: 12rem; aspect-ratio: 16 / 9; max-height: 60svh; padding: 1rem; text-align: center; color: #fffdf6; background: #16211f; }
+  .video-placeholder img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: .53; }
+  .video-placeholder p { padding: .5rem 1rem; background: #16211f; }
+  .little-things { list-style: none; padding: 0; }
+  .little-things li { padding-block: .85rem; border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); font: 400 clamp(1.65rem, 3vw, 2.65rem)/1.15 var(--serif); }
+  .closing { text-align: center; }
+  .closing p { margin-inline: auto; }
+  .next-section .closing p { font: italic 400 clamp(2rem, 5vw, 4.5rem)/1.07 var(--serif); max-width: 23ch; text-wrap: balance; }
+  .sign-off h2 { font-size: clamp(5rem, 18vw, 15rem); }
+  .signature { font: italic 400 clamp(2rem, 5vw, 3.5rem)/1 var(--serif); }
+  @media (max-width: 650px) {
+    .split { grid-template-columns: 1fr; }
+  }
+</style>

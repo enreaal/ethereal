@@ -1,0 +1,48 @@
+---
+import Base from '../../layouts/Base.astro';
+import Demo from '../../components/Demo.astro';
+import { templates, type Template } from '../../data/templates';
+
+export function getStaticPaths() {
+  return templates.map((template) => ({ params: { slug: template.slug }, props: { template } }));
+}
+
+const { template } = Astro.props as { template: Template };
+---
+<Base title={`${template.title} · Ethereal`} description={template.demo.intro} image={template.thumbnail}>
+  <div class="template-preview" style={`--preview-paper: ${template.demo.theme.paper}; --preview-ink: ${template.demo.theme.ink}`}>
+    <header class="preview-bar sticky-header">
+      <div class="wrap">
+        <a class="back nav-pill" href="/#templates" data-back>← <span>Back to templates</span></a>
+        <span class="preview-name">{template.title} <span>· Demo</span></span>
+      </div>
+    </header>
+    <Demo template={template} />
+  </div>
+</Base>
+
+<script>
+  const back = document.querySelector<HTMLAnchorElement>('[data-back]');
+  if (back) {
+    const from = new URL(location.href).searchParams;
+    const to = new URLSearchParams();
+    for (const key of ['q', 'category']) {
+      const value = from.get(key);
+      if (value) to.set(key, value);
+    }
+    if (to.size) back.href = `/?${to}#templates`;
+  }
+</script>
+
+<style>
+  .template-preview { --preview-bar-height: 3.75rem; background: var(--preview-paper); color: var(--preview-ink); }
+  :global(#rsvp), :global(#personalize) { scroll-margin-top: 4.75rem; }
+  .preview-bar { margin-bottom: calc(-1 * var(--preview-bar-height)); pointer-events: none; }
+  .preview-bar .wrap { display: flex; justify-content: space-between; align-items: center; gap: .5rem; height: var(--preview-bar-height); }
+  .back, .preview-name { background: var(--glass-strong); }
+  .back { pointer-events: auto; color: inherit; }
+  .back:hover { background: rgb(255 255 255 / .92); }
+  .back:hover span { text-decoration: underline; text-underline-offset: .25em; }
+  .preview-name { padding: .4rem .7rem; border: 1px solid var(--glass-edge); border-radius: 999px; font-size: .75rem; text-align: right; backdrop-filter: blur(16px); }
+  .preview-name span { opacity: .8; }
+</style>

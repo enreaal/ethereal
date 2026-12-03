@@ -1,0 +1,123 @@
+---
+import type { Template } from '../data/templates';
+
+const { wedding } = Astro.props as { wedding: NonNullable<Template['demo']['wedding']> };
+---
+<section class="schedule" aria-labelledby="schedule-title">
+  <div class="schedule-heading">
+    <h2 id="schedule-title">Wedding schedule</h2>
+    <p>{wedding.venue}</p>
+    <div class="countdown" data-countdown data-ceremony-time={wedding.ceremonyTime} hidden>
+      <h3>Until the ceremony</h3>
+      <dl>
+        {['Days', 'Hours', 'Minutes', 'Seconds'].map((unit) => (
+          <div><dt>{unit}</dt><dd data-countdown-value>00</dd></div>
+        ))}
+      </dl>
+      <p data-countdown-ended hidden>The wedding day has arrived.</p>
+    </div>
+  </div>
+  <ol>
+    {wedding.schedule.map(({ time, label, event, details }) => (
+      <li>
+        <time datetime={time}>{label}</time>
+        <div>
+          <h3>{event}</h3>
+          {details && <p>{details}</p>}
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<section class="reply" id="rsvp" aria-labelledby="reply-title">
+  <div>
+    <h2 id="reply-title">Will you join us?</h2>
+    <p>Please reply by <span data-reply-by>{wedding.replyBy}</span>.</p>
+  </div>
+  <form data-wedding-rsvp>
+    <p id="rsvp-demo">Try the demo RSVP. Responses aren’t sent.</p>
+    <label for="guest-name">Full name</label>
+    <input id="guest-name" name="guest" autocomplete="name" required maxlength="100" pattern=".*\S.*" />
+    <fieldset>
+      <legend>Will you attend?</legend>
+      <label><input type="radio" name="attendance" value="Joyfully accepts" required /> Joyfully accepts</label>
+      <label><input type="radio" name="attendance" value="Regretfully declines" /> Regretfully declines</label>
+    </fieldset>
+    <button type="submit" disabled>Preview RSVP</button>
+    <p role="status"></p>
+  </form>
+</section>
+
+<script>
+  const countdown = document.querySelector<HTMLElement>('[data-countdown]');
+  const weddingDate = document.querySelector<HTMLTimeElement>('[data-invitation-date]');
+  if (countdown && weddingDate) {
+    const values = countdown.querySelectorAll<HTMLElement>('[data-countdown-value]');
+    const remaining = countdown.querySelector('dl')!;
+    const ended = countdown.querySelector<HTMLElement>('[data-countdown-ended]')!;
+
+    const update = () => {
+      const ceremony = new Date(`${weddingDate.dateTime}T${countdown.dataset.ceremonyTime}:00`);
+      const seconds = Math.max(0, Math.ceil((ceremony.getTime() - Date.now()) / 1000));
+      const units = [
+        Math.floor(seconds / 86400),
+        Math.floor(seconds / 3600) % 24,
+        Math.floor(seconds / 60) % 60,
+        seconds % 60,
+      ];
+      units.forEach((value, index) => {
+        values[index].textContent = String(value).padStart(2, '0');
+      });
+      remaining.hidden = seconds === 0;
+      ended.hidden = seconds > 0;
+    };
+
+    update();
+    countdown.hidden = false;
+    window.setInterval(update, 1000);
+    new MutationObserver(update).observe(weddingDate, { attributes: true, attributeFilter: ['datetime'] });
+  }
+
+  const form = document.querySelector<HTMLFormElement>('[data-wedding-rsvp]');
+  if (form) {
+    const submit = form.querySelector<HTMLButtonElement>('button')!;
+    const status = form.querySelector<HTMLElement>('[role="status"]')!;
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      status.textContent = `Demo response for ${String(data.get('guest')).trim()}: ${data.get('attendance')}.`;
+    });
+    submit.disabled = false;
+  }
+</script>
+
+<style>
+  h2 { font: 400 clamp(3rem, 6vw, 5.25rem)/.95 var(--serif); }
+  .schedule, .reply { padding: clamp(3rem, 8vw, 7rem) max(var(--gutter), (100% - 64rem) / 2); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 7vw, 6rem); }
+  .schedule { background: #dce2ce; }
+  .schedule-heading p { margin-top: 1rem; }
+  .countdown { margin-top: 2rem; }
+  .countdown h3 { font-size: .9rem; font-weight: 600; }
+  .countdown dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; max-width: 24rem; margin: .7rem 0 0; }
+  .countdown dl div { display: flex; flex-direction: column-reverse; align-items: center; gap: .2rem; padding: .6rem .15rem; border: 1px solid #a3ad96; border-radius: .4rem; }
+  .countdown dt { font-size: .72rem; }
+  .countdown dd { margin: 0; font: 400 clamp(1.3rem, 3vw, 2.5rem)/1 var(--serif); font-variant-numeric: tabular-nums; }
+  ol { padding: 0; margin: 0; list-style: none; }
+  li { display: grid; grid-template-columns: 6rem 1fr; gap: .75rem; padding: 1rem 0; border-bottom: 1px solid #a3ad96; }
+  li:first-child { border-top: 1px solid #a3ad96; }
+  li time { font-variant-numeric: tabular-nums; }
+  li h3 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+  li p { margin-top: .25rem; font-size: .9rem; }
+  .reply h2 { margin-bottom: 1rem; }
+  form { display: grid; gap: .75rem; }
+  form > p { font-size: .9rem; }
+  input:not([type="radio"]) { width: 100%; padding: .7rem; border: 1px solid #758069; border-radius: .4rem; background: #fffcf3; color: inherit; font: inherit; }
+  fieldset { padding: 0; border: 0; min-width: 0; }
+  fieldset label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+  input[type="radio"] { accent-color: var(--demo-ink); }
+  button { min-height: 48px; border: 0; border-radius: 2rem; background: var(--demo-ink); color: var(--demo-paper); font: inherit; cursor: pointer; }
+  button:hover { background: #4a593e; }
+  [role="status"]:empty { display: none; }
+  @media (max-width: 650px) { .schedule, .reply { grid-template-columns: minmax(0, 1fr); } }
+</style>

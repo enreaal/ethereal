@@ -1,0 +1,129 @@
+---
+import type { Template } from '../data/templates';
+
+const { template } = Astro.props as { template: Template };
+const { demo } = template;
+const wedding = demo.wedding!;
+---
+<section class="personalize" id="personalize" aria-labelledby="personalize-title">
+  <figure>
+    <img src={demo.photo.src} alt={demo.photo.alt} loading="lazy" />
+    <figcaption>
+      <span data-draft-names>{demo.heading}</span>
+      <time data-draft-date datetime={wedding.date}>{wedding.dateLabel}</time>
+    </figcaption>
+  </figure>
+  <div>
+    <p class="eyebrow">{template.title}</p>
+    <h2 id="personalize-title">Make it yours</h2>
+    <p>See how your invitation looks with your names and wedding date.</p>
+    <form data-wedding-draft data-storage-key={`ethereal:wedding-draft:${template.slug}`} data-sample-date={wedding.date}>
+      <div class="names">
+        <label>First name<input name="first" maxlength="40" placeholder={wedding.names[0]} required pattern=".*\S.*" /></label>
+        <label>Second name<input name="second" maxlength="40" placeholder={wedding.names[1]} required pattern=".*\S.*" /></label>
+      </div>
+      <button class="swap" type="button" disabled>Swap name order</button>
+      <label>Wedding date<input name="date" type="date" min="1900-01-01" max="9999-12-31" /></label>
+      <p class="draft-note">Your draft is saved in this browser.</p>
+      <button class="save" type="submit" disabled>Save draft</button>
+      <a class="view" href="#main">View invitation ↑</a>
+      <p data-draft-status role="status"></p>
+    </form>
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-wedding-draft]');
+  if (form) {
+    const first = form.elements.namedItem('first') as HTMLInputElement;
+    const second = form.elements.namedItem('second') as HTMLInputElement;
+    const date = form.elements.namedItem('date') as HTMLInputElement;
+    const previewNames = document.querySelector<HTMLElement>('[data-draft-names]')!;
+    const previewDate = document.querySelector<HTMLTimeElement>('[data-draft-date]')!;
+    const invitationNames = document.querySelector<HTMLElement>('[data-invitation-names]')!;
+    const invitationDate = document.querySelector<HTMLTimeElement>('[data-invitation-date]')!;
+    const coverNames = document.querySelector<HTMLElement>('[data-cover-names]')!;
+    const coverDate = document.querySelector<HTMLTimeElement>('[data-cover-date]')!;
+    const replyBy = document.querySelector<HTMLElement>('[data-reply-by]')!;
+    const status = form.querySelector<HTMLElement>('[data-draft-status]')!;
+    const swap = form.querySelector<HTMLButtonElement>('.swap')!;
+    const save = form.querySelector<HTMLButtonElement>('.save')!;
+    const storageKey = form.dataset.storageKey!;
+    const sampleDate = form.dataset.sampleDate!;
+    const sampleReply = replyBy.textContent;
+    const fullDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'UTC' });
+    const shortDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
+    function render(names: HTMLElement, time: HTMLTimeElement) {
+      names.textContent = `${first.value.trim() || first.placeholder} & ${second.value.trim() || second.placeholder}`;
+      time.dateTime = date.validity.valid && date.value ? date.value : sampleDate;
+      time.textContent = fullDate.format(new Date(time.dateTime));
+    }
+
+    function updateInvitation() {
+      render(invitationNames, invitationDate);
+      render(coverNames, coverDate);
+      const deadline = new Date(invitationDate.dateTime);
+      deadline.setUTCDate(deadline.getUTCDate() - 21);
+      replyBy.textContent = date.value ? shortDate.format(deadline) : sampleReply;
+    }
+
+    try {
+      const draft = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+      if (draft && typeof draft.first === 'string' && typeof draft.second === 'string' && typeof draft.date === 'string') {
+        first.value = draft.first.slice(0, 40);
+        second.value = draft.second.slice(0, 40);
+        date.value = draft.date;
+        if (!date.validity.valid) date.value = '';
+        render(previewNames, previewDate);
+        updateInvitation();
+      }
+    } catch {
+      // The sample invitation remains available when browser storage is unavailable.
+    }
+
+    form.addEventListener('input', () => {
+      render(previewNames, previewDate);
+      status.textContent = '';
+    });
+    swap.addEventListener('click', () => {
+      [first.value, second.value] = [second.value, first.value];
+      render(previewNames, previewDate);
+      status.textContent = '';
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      updateInvitation();
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ first: first.value.trim(), second: second.value.trim(), date: date.value }));
+        status.textContent = 'Draft saved in this browser.';
+      } catch {
+        status.textContent = 'Invitation updated. Browser storage is unavailable.';
+      }
+    });
+    swap.disabled = false;
+    save.disabled = false;
+  }
+</script>
+
+<style>
+  .personalize { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(2rem, 7vw, 6rem); align-items: center; padding: clamp(3rem, 8vw, 7rem) max(var(--gutter), (100% - 70rem) / 2); background: #e8eade; }
+  figure { margin: 0; background: var(--demo-paper); padding: clamp(.75rem, 2vw, 1.75rem); border: 1px solid #b4bba7; }
+  img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center 63%; }
+  figcaption { display: grid; justify-items: center; gap: .6rem; padding: 1.5rem .5rem .5rem; text-align: center; }
+  figcaption span { font: italic 400 clamp(2.4rem, 4vw, 4rem)/1 var(--serif); overflow-wrap: anywhere; }
+  h2 { font: 400 clamp(3rem, 6vw, 5.25rem)/.95 var(--serif); margin: .65rem 0 1rem; }
+  form { display: grid; gap: .8rem; margin-top: 1.6rem; }
+  label { display: grid; gap: .4rem; font-size: .9rem; min-width: 0; }
+  .names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  input { width: 100%; min-width: 0; min-height: 48px; padding: .65rem; border: 1px solid #758069; border-radius: .4rem; background: #fffcf3; color: inherit; font: inherit; }
+  button { min-height: 44px; font: inherit; cursor: pointer; }
+  .swap, .view { justify-self: start; border: 0; background: transparent; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: .22em; }
+  .view { display: inline-flex; align-items: center; min-height: 44px; }
+  .save { border: 0; border-radius: 2rem; color: var(--demo-paper); background: var(--demo-ink); min-height: 48px; }
+  .save:hover { background: #4a593e; }
+  .swap:hover, .view:hover { text-decoration-thickness: 2px; }
+  .draft-note, [role="status"] { font-size: .9rem; }
+  [role="status"]:empty { display: none; }
+  @media (max-width: 750px) { .personalize { grid-template-columns: minmax(0, 1fr); } }
+</style>
